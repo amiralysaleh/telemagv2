@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Copy, ExternalLink, FileText, Check, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Message } from '../types';
 import { copyToClipboard } from '../utils';
@@ -10,11 +10,83 @@ interface MessageCardProps {
 const STANDARD_CONFIG_REGEX = /(vless|vmess|trojan|ss|ssr|tuic|hy2|wireguard):\/\/[^\s]+/gi;
 const SLIPNET_CONFIG_REGEX = /(slipnet-enc|slipnet):\/\/[^\s]+/gi;
 
+const TEHRAN_TIME_ZONE = 'Asia/Tehran';
+const messageDateFormatter = new Intl.DateTimeFormat('fa-IR', {
+  timeZone: TEHRAN_TIME_ZONE,
+  month: 'short',
+  day: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false,
+});
+
+const AVATAR_GRADIENTS = [
+  'from-sky-500 to-indigo-500',
+  'from-rose-500 to-orange-400',
+  'from-emerald-500 to-teal-500',
+  'from-violet-500 to-fuchsia-500',
+  'from-amber-500 to-orange-500',
+  'from-cyan-500 to-blue-500',
+  'from-pink-500 to-rose-500',
+  'from-lime-500 to-emerald-500',
+];
+
+const hashString = (value: string) => {
+  let hash = 0;
+  for (let i = 0; i < value.length; i += 1) {
+    hash = (hash * 31 + value.charCodeAt(i)) >>> 0;
+  }
+  return hash;
+};
+
+function ChannelAvatar({ channel }: { channel: string }) {
+  const clean = (channel || '').trim().replace(/^@/, '');
+  const key = clean.toLowerCase() || 'channel';
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [key]);
+
+  const gradient = AVATAR_GRADIENTS[hashString(key) % AVATAR_GRADIENTS.length];
+  const letters = clean.replace(/[^A-Za-z0-9\u0600-\u06FF]/g, '');
+  const initial = (letters.charAt(0) || '?').toUpperCase();
+
+  return (
+    <span
+      className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full ring-1 ring-black/5 shadow-sm bg-slate-100 dark:bg-zinc-800"
+      aria-hidden="true"
+    >
+      <span
+        className={`absolute inset-0 flex items-center justify-center bg-gradient-to-br ${gradient} text-white text-sm font-bold leading-none`}
+      >
+        {initial}
+      </span>
+      {!failed && (
+        <img
+          src={`avatars/${key}.jpg`}
+          alt=""
+          loading="lazy"
+          className="absolute inset-0 h-full w-full object-cover"
+          onError={() => setFailed(true)}
+        />
+      )}
+    </span>
+  );
+}
+
 export const MessageCard: React.FC<MessageCardProps> = ({ message }) => {
   const [copiedText, setCopiedText] = useState(false);
   const [copiedStandard, setCopiedStandard] = useState(false);
   const [copiedSlipnet, setCopiedSlipnet] = useState(false);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
+
+  const images = message.images || [];
+  const activeImageIndex = currentImageIndex < images.length ? currentImageIndex : 0;
+
+  useEffect(() => {
+    setCurrentImageIndex((prev) => (prev < images.length ? prev : 0));
+  }, [images.length]);
 
   const standardConfigs = message.text.match(STANDARD_CONFIG_REGEX) || [];
   const slipnetConfigs = message.text.match(SLIPNET_CONFIG_REGEX) || [];
@@ -47,8 +119,8 @@ export const MessageCard: React.FC<MessageCardProps> = ({ message }) => {
     }
   };
 
-  const nextImage = () => setCurrentImageIndex((prev) => (prev + 1) % message.images.length);
-  const prevImage = () => setCurrentImageIndex((prev) => (prev - 1 + message.images.length) % message.images.length);
+  const nextImage = () => setCurrentImageIndex((prev) => (prev + 1) % images.length);
+  const prevImage = () => setCurrentImageIndex((prev) => (prev - 1 + images.length) % images.length);
 
   const renderTextWithHighlights = (text: string) => {
     const parts = text.split(/(https?:\/\/[^\s]+|(?:vless|vmess|trojan|ss|ssr|tuic|hy2|wireguard|slipnet-enc|slipnet):\/\/[^\s]+|@[a-zA-Z0-9_]+|#[^\s]+)/gi);
@@ -59,7 +131,7 @@ export const MessageCard: React.FC<MessageCardProps> = ({ message }) => {
       if (part.match(/^https?:\/\//i)) {
         return (
           <bdi key={i} dir="ltr">
-            <a href={part} target="_blank" rel="noopener noreferrer" className="text-blue-500 hover:text-blue-600 hover:underline break-all">
+            <a href={part} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:text-blue-700 hover:underline break-all">
               {part}
             </a>
           </bdi>
@@ -68,7 +140,7 @@ export const MessageCard: React.FC<MessageCardProps> = ({ message }) => {
       if (part.match(/^(vless|vmess|trojan|ss|ssr|tuic|hy2|wireguard):\/\//i)) {
         return (
           <bdi key={i} dir="ltr">
-            <span className="bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400 px-1 py-0.5 rounded text-xs font-mono break-all inline-block my-0.5">
+            <span className="bg-emerald-50 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400 px-1.5 py-0.5 rounded-md text-xs font-mono break-all inline-block my-0.5 ring-1 ring-emerald-600/10">
               {part}
             </span>
           </bdi>
@@ -77,7 +149,7 @@ export const MessageCard: React.FC<MessageCardProps> = ({ message }) => {
       if (part.match(/^(slipnet-enc|slipnet):\/\//i)) {
         return (
           <bdi key={i} dir="ltr">
-            <span className="bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-400 px-1 py-0.5 rounded text-xs font-mono break-all inline-block my-0.5">
+            <span className="bg-violet-50 text-violet-800 dark:bg-violet-900/30 dark:text-violet-400 px-1.5 py-0.5 rounded-md text-xs font-mono break-all inline-block my-0.5 ring-1 ring-violet-600/10">
               {part}
             </span>
           </bdi>
@@ -85,14 +157,14 @@ export const MessageCard: React.FC<MessageCardProps> = ({ message }) => {
       }
       if (part.match(/^@[a-zA-Z0-9_]+/)) {
         return (
-          <bdi key={i} dir="ltr" className="text-blue-500">
+          <bdi key={i} dir="ltr" className="text-blue-600 font-medium">
             {part}
           </bdi>
         );
       }
       if (part.match(/^#/)) {
         return (
-          <bdi key={i} dir="auto" className="text-blue-500">
+          <bdi key={i} dir="auto" className="text-blue-600">
             {part}
           </bdi>
         );
@@ -101,67 +173,91 @@ export const MessageCard: React.FC<MessageCardProps> = ({ message }) => {
     });
   };
 
+  const formattedDate = Number.isFinite(Number(message.timestamp))
+    ? messageDateFormatter.format(new Date(Number(message.timestamp)))
+    : '';
+
   return (
-    <div className="bg-white dark:bg-zinc-900 rounded-2xl shadow-sm border border-zinc-200 dark:border-zinc-800 overflow-hidden hover:shadow-md transition-all duration-300 hover:-translate-y-1 flex flex-col h-full">
-      <div className="p-5 flex-1 flex flex-col">
-        <div className="flex justify-between items-start mb-4">
-          <div className="flex items-center gap-2">
-            <span className="px-2.5 py-1 text-xs font-semibold bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-400 rounded-full border border-blue-100 dark:border-blue-500/20">
-              @{message.channel}
-            </span>
-            <span className="text-xs text-zinc-400 font-medium">
-              {new Date(message.timestamp).toLocaleString('fa-IR')}
-            </span>
+    <article className="bg-white dark:bg-zinc-900 rounded-2xl border border-slate-200/80 dark:border-zinc-800 shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:shadow-md hover:border-slate-300/80 dark:hover:border-zinc-700 transition-all duration-200 flex flex-col overflow-hidden">
+      <div className="p-4 flex-1 flex flex-col">
+        <div className="flex items-start justify-between gap-2 mb-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <ChannelAvatar channel={message.channel} />
+            <div className="min-w-0">
+              <div
+                dir="ltr"
+                title={`@${message.channel}`}
+                className="text-sm font-semibold text-slate-800 dark:text-zinc-100 truncate text-left leading-5"
+              >
+                @{message.channel}
+              </div>
+              <time
+                dir="ltr"
+                dateTime={message.date || undefined}
+                className="block text-[11px] font-medium text-slate-400 dark:text-zinc-500 tabular-nums text-left mt-0.5 leading-4"
+              >
+                {formattedDate}
+              </time>
+            </div>
           </div>
-          <div className="flex gap-1.5">
-            <a
-              href={message.link}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="p-1.5 text-zinc-400 hover:text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-500/10 rounded-lg transition-colors"
-              title="Open in Telegram"
-            >
-              <ExternalLink size={16} />
-            </a>
-          </div>
+          <a
+            href={message.link}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="shrink-0 p-1.5 -m-0.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-500/10 dark:hover:text-blue-400 rounded-lg transition-colors"
+            title="باز کردن در تلگرام"
+            aria-label="باز کردن پیام در تلگرام"
+          >
+            <ExternalLink size={15} />
+          </a>
         </div>
 
         {message.text && (
-          <div className="prose prose-sm dark:prose-invert max-w-none mb-5 whitespace-pre-wrap font-sans text-sm text-zinc-700 dark:text-zinc-300 break-words flex-1 leading-relaxed" dir="auto">
+          <div
+            className="mb-4 whitespace-pre-wrap font-sans text-sm text-slate-700 dark:text-zinc-300 break-words leading-7"
+            dir="auto"
+          >
             {renderTextWithHighlights(message.text)}
           </div>
         )}
 
-        {message.images && message.images.length > 0 && (
-          <div className="relative rounded-xl overflow-hidden bg-zinc-100 dark:bg-zinc-800/50 border border-zinc-200 dark:border-zinc-700/50 mb-5 group flex justify-center items-center h-64 sm:h-80">
+        {images.length > 0 && (
+          <div className="relative rounded-xl overflow-hidden bg-slate-100 dark:bg-zinc-800/50 border border-slate-200/80 dark:border-zinc-700/60 mb-4 group flex justify-center items-center h-60 sm:h-72">
             <img
-              src={message.images[currentImageIndex]}
-              alt={`Attachment ${currentImageIndex + 1}`}
+              src={images[activeImageIndex]}
+              alt={`تصویر ${activeImageIndex + 1} از ${images.length}`}
               className="max-w-full max-h-full object-contain"
               loading="lazy"
             />
-            {message.images.length > 1 && (
+            {images.length > 1 && (
               <>
                 <button
+                  type="button"
                   onClick={(e) => { e.preventDefault(); prevImage(); }}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 bg-black/50 text-white rounded-full opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity hover:bg-black/70"
+                  aria-label="تصویر قبلی"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 bg-black/45 text-white rounded-full opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-all hover:bg-black/70 backdrop-blur-sm"
                   dir="ltr"
                 >
-                  <ChevronRight size={20} />
+                  <ChevronRight size={18} />
                 </button>
                 <button
+                  type="button"
                   onClick={(e) => { e.preventDefault(); nextImage(); }}
-                  className="absolute left-2 top-1/2 -translate-y-1/2 p-1.5 bg-black/50 text-white rounded-full opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity hover:bg-black/70"
+                  aria-label="تصویر بعدی"
+                  className="absolute left-2 top-1/2 -translate-y-1/2 p-1.5 bg-black/45 text-white rounded-full opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-all hover:bg-black/70 backdrop-blur-sm"
                   dir="ltr"
                 >
-                  <ChevronLeft size={20} />
+                  <ChevronLeft size={18} />
                 </button>
-                <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex gap-1.5 bg-black/40 px-2 py-1 rounded-full" dir="ltr">
-                  {message.images.map((_, idx) => (
-                    <div
+                <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex items-center gap-1.5 bg-black/40 backdrop-blur-sm px-2 py-1.5 rounded-full" dir="ltr">
+                  {images.map((_, idx) => (
+                    <button
                       key={idx}
-                      className={`w-1.5 h-1.5 rounded-full transition-colors ${
-                        idx === currentImageIndex ? 'bg-white' : 'bg-white/40'
+                      type="button"
+                      onClick={() => setCurrentImageIndex(idx)}
+                      aria-label={`نمایش تصویر ${idx + 1}`}
+                      className={`h-1.5 rounded-full transition-all ${
+                        idx === activeImageIndex ? 'w-4 bg-white' : 'w-1.5 bg-white/50 hover:bg-white/80'
                       }`}
                     />
                   ))}
@@ -172,17 +268,17 @@ export const MessageCard: React.FC<MessageCardProps> = ({ message }) => {
         )}
 
         {message.files && message.files.length > 0 && (
-          <div className="space-y-2 mb-5">
+          <div className="space-y-2 mb-4">
             {message.files.map((file, idx) => (
-              <div key={idx} className="flex items-center gap-3 p-3 bg-zinc-50 dark:bg-zinc-800/50 rounded-xl border border-zinc-100 dark:border-zinc-800">
-                <div className="p-2 bg-white dark:bg-zinc-700 rounded-lg shadow-sm">
-                  <FileText size={18} className="text-blue-500 dark:text-blue-400" />
+              <div key={idx} className="flex items-center gap-3 p-3 bg-slate-50/80 dark:bg-zinc-800/50 rounded-xl border border-slate-200/70 dark:border-zinc-800">
+                <div className="p-2 bg-white dark:bg-zinc-700 rounded-lg shadow-sm border border-slate-200/60 dark:border-zinc-600/50">
+                  <FileText size={17} className="text-blue-600 dark:text-blue-400" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100 truncate" dir="auto">
+                  <p className="text-sm font-medium text-slate-800 dark:text-zinc-100 truncate" dir="auto">
                     {file.name}
                   </p>
-                  <p className="text-xs text-zinc-500 mt-0.5">
+                  <p className="text-xs text-slate-400 dark:text-zinc-500 mt-0.5 tabular-nums" dir="ltr">
                     {file.size}
                   </p>
                 </div>
@@ -192,35 +288,38 @@ export const MessageCard: React.FC<MessageCardProps> = ({ message }) => {
         )}
       </div>
       
-      <div className="px-5 py-3 bg-zinc-50 dark:bg-zinc-800/30 border-t border-zinc-100 dark:border-zinc-800 flex flex-wrap gap-2">
+      <div className="px-4 py-3 bg-slate-50/70 dark:bg-zinc-800/30 border-t border-slate-100 dark:border-zinc-800 flex flex-wrap gap-2">
         <button
+          type="button"
           onClick={handleCopyText}
-          className="flex-1 flex items-center justify-center gap-2 py-2 px-3 bg-white dark:bg-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300 text-sm font-medium rounded-lg border border-zinc-200 dark:border-zinc-700 transition-colors"
+          className="flex-1 min-w-[6.5rem] flex items-center justify-center gap-1.5 h-9 px-3 bg-white dark:bg-zinc-800 hover:bg-slate-100 dark:hover:bg-zinc-700 text-slate-700 dark:text-zinc-300 text-[13px] font-medium rounded-lg border border-slate-200/80 dark:border-zinc-700 transition-all active:scale-[0.98]"
         >
-          {copiedText ? <Check size={16} className="text-green-500" /> : <Copy size={16} />}
+          {copiedText ? <Check size={15} className="text-emerald-500" /> : <Copy size={15} />}
           {copiedText ? 'کپی شد' : 'کپی متن'}
         </button>
         
         {standardConfigs.length > 0 && (
           <button
+            type="button"
             onClick={handleCopyStandard}
-            className="flex-1 flex items-center justify-center gap-2 py-2 px-3 bg-blue-50 dark:bg-blue-500/10 hover:bg-blue-100 dark:hover:bg-blue-500/20 text-blue-600 dark:text-blue-400 text-sm font-medium rounded-lg border border-blue-200 dark:border-blue-500/20 transition-colors"
+            className="flex-1 min-w-[6.5rem] flex items-center justify-center gap-1.5 h-9 px-3 bg-blue-50/80 dark:bg-blue-500/10 hover:bg-blue-100 dark:hover:bg-blue-500/20 text-blue-700 dark:text-blue-400 text-[13px] font-medium rounded-lg border border-blue-200/80 dark:border-blue-500/20 transition-all active:scale-[0.98]"
           >
-            {copiedStandard ? <Check size={16} className="text-green-500" /> : <Copy size={16} />}
+            {copiedStandard ? <Check size={15} className="text-emerald-500" /> : <Copy size={15} />}
             {copiedStandard ? 'کپی شد' : `کپی کانفیگ (${standardConfigs.length})`}
           </button>
         )}
 
         {slipnetConfigs.length > 0 && (
           <button
+            type="button"
             onClick={handleCopySlipnet}
-            className="flex-1 flex items-center justify-center gap-2 py-2 px-3 bg-purple-50 dark:bg-purple-500/10 hover:bg-purple-100 dark:hover:bg-purple-500/20 text-purple-600 dark:text-purple-400 text-sm font-medium rounded-lg border border-purple-200 dark:border-purple-500/20 transition-colors"
+            className="flex-1 min-w-[6.5rem] flex items-center justify-center gap-1.5 h-9 px-3 bg-violet-50/80 dark:bg-violet-500/10 hover:bg-violet-100 dark:hover:bg-violet-500/20 text-violet-700 dark:text-violet-400 text-[13px] font-medium rounded-lg border border-violet-200/80 dark:border-violet-500/20 transition-all active:scale-[0.98]"
           >
-            {copiedSlipnet ? <Check size={16} className="text-green-500" /> : <Copy size={16} />}
+            {copiedSlipnet ? <Check size={15} className="text-emerald-500" /> : <Copy size={15} />}
             {copiedSlipnet ? 'کپی شد' : `کپی اسلیپ‌نت (${slipnetConfigs.length})`}
           </button>
         )}
       </div>
-    </div>
+    </article>
   );
-}
+};

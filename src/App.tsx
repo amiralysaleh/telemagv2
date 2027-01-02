@@ -219,12 +219,12 @@ export default function App() {
   }, 0);
 
   return (
-    <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 font-sans" dir="rtl">
-      <header className="sticky top-0 z-50 bg-white/80 dark:bg-zinc-900/80 backdrop-blur-md border-b border-zinc-200 dark:border-zinc-800">
+    <div className="min-h-screen bg-slate-50/80 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 font-sans" dir="rtl">
+      <header className="sticky top-0 z-50 bg-white/85 dark:bg-zinc-900/85 backdrop-blur-md border-b border-slate-200/80 dark:border-zinc-800 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <div className="p-2 bg-blue-600 rounded-xl text-white shadow-sm">
+              <div className="p-2 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl text-white shadow-sm shadow-blue-600/20">
                 <Filter size={20} />
               </div>
               <h1 className="text-xl font-bold tracking-tight xl:whitespace-nowrap" dir="ltr">Telegram Magazine</h1>
@@ -233,21 +233,22 @@ export default function App() {
             
             <div className="flex flex-col sm:flex-row gap-3 w-full md:w-auto items-center">
               <div className="relative group w-full sm:w-auto">
-                <Search className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 group-focus-within:text-blue-500 transition-colors" size={18} />
+                <Search className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-500 transition-colors pointer-events-none" size={17} />
                 <input
                   type="text"
                   placeholder="جستجو در پیام‌ها..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full sm:w-64 pr-10 pl-4 py-2.5 bg-zinc-100 dark:bg-zinc-800/50 border border-transparent focus:border-blue-500/30 rounded-xl focus:ring-4 focus:ring-blue-500/10 outline-none transition-all text-sm"
+                  className="w-full sm:w-64 h-10 pr-10 pl-4 bg-slate-100/80 dark:bg-zinc-800/50 border border-transparent hover:border-slate-200 focus:bg-white dark:focus:bg-zinc-800 focus:border-blue-500/40 rounded-xl focus:ring-4 focus:ring-blue-500/10 outline-none transition-all text-sm"
                 />
               </div>
               
               <select
                 value={selectedChannel || ''}
                 onChange={(e) => setSelectedChannel(e.target.value || null)}
-                className="w-full sm:w-auto px-4 py-2.5 bg-zinc-100 dark:bg-zinc-800/50 border border-transparent focus:border-blue-500/30 rounded-xl focus:ring-4 focus:ring-blue-500/10 outline-none cursor-pointer text-sm"
+                className="w-full sm:w-auto h-10 px-3.5 bg-slate-100/80 dark:bg-zinc-800/50 border border-transparent hover:border-slate-200 focus:bg-white dark:focus:bg-zinc-800 focus:border-blue-500/40 rounded-xl focus:ring-4 focus:ring-blue-500/10 outline-none cursor-pointer text-sm transition-all"
                 dir="ltr"
+                aria-label="فیلتر کانال"
               >
                 <option value="">همه کانال‌ها</option>
                 {channels.map(channel => (
@@ -259,9 +260,9 @@ export default function App() {
                 <button
                   onClick={handleCopyAllStandardConfigs}
                   disabled={totalStandardConfigs === 0}
-                  className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-3 py-2 sm:px-4 sm:py-2.5 bg-blue-600 hover:bg-blue-700 disabled:bg-zinc-300 disabled:dark:bg-zinc-800 disabled:text-zinc-500 text-white text-xs sm:text-sm font-medium rounded-xl transition-colors shadow-sm"
+                  className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 h-10 px-3 sm:px-4 bg-gradient-to-b from-blue-500 to-blue-600 hover:from-blue-500 hover:to-blue-700 disabled:from-slate-200 disabled:to-slate-200 dark:disabled:from-zinc-800 dark:disabled:to-zinc-800 disabled:text-slate-400 dark:disabled:text-zinc-500 disabled:shadow-none text-white text-xs sm:text-sm font-medium rounded-xl transition-all shadow-sm shadow-blue-600/20 active:scale-[0.98]"
                 >
-                  {copiedAllStandard ? <Check size={16} className="sm:w-[18px] sm:h-[18px]" /> : <Copy size={16} className="sm:w-[18px] sm:h-[18px]" />}
+                  {copiedAllStandard ? <Check size={16} className="sm:w-[17px] sm:h-[17px]" /> : <Copy size={16} className="sm:w-[17px] sm:h-[17px]" />}
                   <span className="hidden sm:inline">{copiedAllStandard ? 'کپی شد' : `کپی همه کانفیگ‌ها (${totalStandardConfigs})`}</span>
                   <span className="sm:hidden">{copiedAllStandard ? 'کپی شد' : `کانفیگ (${totalStandardConfigs})`}</span>
                 </button>
@@ -269,19 +270,20 @@ export default function App() {
                 <button
                   onClick={handleCopyAllSlipnetConfigs}
                   disabled={totalSlipnetConfigs === 0}
-                  className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-3 py-2 sm:px-4 sm:py-2.5 bg-purple-600 hover:bg-purple-700 disabled:bg-zinc-300 disabled:dark:bg-zinc-800 disabled:text-zinc-500 text-white text-xs sm:text-sm font-medium rounded-xl transition-colors shadow-sm"
+                  className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 h-10 px-3 sm:px-4 bg-gradient-to-b from-violet-500 to-violet-600 hover:from-violet-500 hover:to-violet-700 disabled:from-slate-200 disabled:to-slate-200 dark:disabled:from-zinc-800 dark:disabled:to-zinc-800 disabled:text-slate-400 dark:disabled:text-zinc-500 disabled:shadow-none text-white text-xs sm:text-sm font-medium rounded-xl transition-all shadow-sm shadow-violet-600/20 active:scale-[0.98]"
                 >
-                  {copiedAllSlipnet ? <Check size={16} className="sm:w-[18px] sm:h-[18px]" /> : <Copy size={16} className="sm:w-[18px] sm:h-[18px]" />}
+                  {copiedAllSlipnet ? <Check size={16} className="sm:w-[17px] sm:h-[17px]" /> : <Copy size={16} className="sm:w-[17px] sm:h-[17px]" />}
                   <span className="hidden sm:inline">{copiedAllSlipnet ? 'کپی شد' : `کپی همه اسلیپ‌نت‌ها (${totalSlipnetConfigs})`}</span>
                   <span className="sm:hidden">{copiedAllSlipnet ? 'کپی شد' : `اسلیپ‌نت (${totalSlipnetConfigs})`}</span>
                 </button>
 
                 <button
                   onClick={fetchData}
-                  className="p-2 sm:p-2.5 text-zinc-500 bg-zinc-100 dark:bg-zinc-800/50 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-xl transition-colors flex-shrink-0"
+                  className="h-10 w-10 flex items-center justify-center text-slate-500 dark:text-zinc-400 bg-slate-100/80 dark:bg-zinc-800/50 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 border border-transparent hover:border-blue-200/70 dark:hover:border-blue-500/20 rounded-xl transition-all flex-shrink-0 active:scale-[0.96]"
                   title="بروزرسانی"
+                  aria-label="بروزرسانی"
                 >
-                  <RefreshCw size={18} className={`sm:w-[20px] sm:h-[20px] ${loading ? 'animate-spin' : ''}`} />
+                  <RefreshCw size={18} className={loading ? 'animate-spin' : ''} />
                 </button>
               </div>
             </div>
@@ -296,19 +298,19 @@ export default function App() {
           </div>
         ) : (
           <>
-            <div className="mb-6 text-sm text-zinc-500 font-medium">
-              نمایش {filteredMessages.length} پیام
+            <div className="mb-6 flex items-center justify-between text-xs sm:text-sm text-slate-500 dark:text-zinc-400 font-medium">
+              <span>نمایش {filteredMessages.length} پیام</span>
             </div>
             
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 items-start">
               {filteredMessages.map((msg) => (
                 <MessageCard key={msg.id} message={msg} />
               ))}
             </div>
 
             {filteredMessages.length === 0 && (
-              <div className="text-center py-20 text-zinc-400 bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 border-dashed">
-                <p className="text-lg font-medium">هیچ پیامی یافت نشد.</p>
+              <div className="text-center py-20 text-slate-400 dark:text-zinc-500 bg-white dark:bg-zinc-900 rounded-2xl border border-slate-200/80 dark:border-zinc-800 border-dashed">
+                <p className="text-lg font-medium text-slate-600 dark:text-zinc-300">هیچ پیامی یافت نشد.</p>
                 <p className="text-sm mt-2">لطفاً فیلترها یا عبارت جستجو را تغییر دهید.</p>
               </div>
             )}

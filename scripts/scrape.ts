@@ -29,6 +29,8 @@ const CHANNELS = [
 const PUBLIC_DIR = path.join(__dirname, '../public');
 const DATA_FILE = path.join(PUBLIC_DIR, 'data.json');
 const MEDIA_DIR = path.join(PUBLIC_DIR, 'media');
+const AVATARS_DIR = path.join(PUBLIC_DIR, 'avatars');
+const AVATAR_USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
 function parseSizeMB(sizeStr: string): number {
   const match = sizeStr.match(/([\d.]+)\s*(KB|MB|GB|B)/i);
@@ -71,6 +73,57 @@ interface Message {
   files: { name: string; size: string }[];
   link: string;
   timestamp: number;
+}
+
+/**
+ * Best-effort channel profile photo download.
+ * Strictly optional: every failure is swallowed here and can never affect message scraping.
+ * Each avatar is fetched at most once (existing files are kept), keeping load on t.me and git tiny.
+ */
+async function saveChannelAvatars(channels: string[]): Promise<void> {
+  try {
+    if (!fs.existsSync(AVATARS_DIR)) {
+      fs.mkdirSync(AVATARS_DIR, { recursive: true });
+    }
+  } catch (error: any) {
+    console.warn('Avatars: cannot prepare directory:', error?.message ?? error);
+    return;
+  }
+
+  for (const channel of channels) {
+    try {
+      const filename = `${channel.toLowerCase()}.jpg`;
+      const filepath = path.join(AVATARS_DIR, filename);
+      if (fs.existsSync(filepath) && fs.statSync(filepath).size > 0) continue;
+
+      const page = await axios.get(`https://t.me/s/${channel}`, {
+        timeout: 15000,
+        headers: { 'User-Agent': AVATAR_USER_AGENT },
+      });
+      const $ = cheerio.load(page.data);
+      const src = $('.tgme_page_photo_image img').first().attr('src');
+      if (!src) continue;
+      const url = src.startsWith('//') ? `https:${src}` : src;
+
+      const response = await axios.get(url, {
+        responseType: 'arraybuffer',
+        timeout: 15000,
+        headers: { 'User-Agent': AVATAR_USER_AGENT },
+      });
+      const buffer = Buffer.from(response.data);
+      const contentType = String(response.headers?.['content-type'] || '');
+      const isJpeg = buffer.length > 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
+      if (!isJpeg || buffer.length < 100) {
+        console.warn(`Avatars: skipping ${channel} (invalid image response)`);
+        continue;
+      }
+
+      fs.writeFileSync(filepath, buffer);
+      console.log(`Saved avatar for ${channel} (${buffer.length} bytes, ${contentType})`);
+    } catch (error: any) {
+      console.warn(`Avatars: failed for ${channel}:`, error?.message ?? error);
+    }
+  }
 }
 
 async function scrapeChannel(channelName: string): Promise<Message[]> {
@@ -210,6 +263,13 @@ async function main() {
       }
     });
     if (deletedCount > 0) console.log(`Cleaned up ${deletedCount} old images.`);
+  }
+
+  // Optional and fully isolated: never throws into the message pipeline.
+  try {
+    await saveChannelAvatars(CHANNELS);
+  } catch (error: any) {
+    console.warn('Avatars: skipped:', error?.message ?? error);
   }
 }
 
