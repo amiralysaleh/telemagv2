@@ -254,19 +254,19 @@ export default function App() {
               </p>
               <div className="bg-blue-50 dark:bg-blue-900/20 p-3 rounded-xl space-y-2 border border-blue-100 dark:border-blue-800/30" dir="ltr">
                 <a href="" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-blue-600 dark:text-blue-400 hover:underline font-medium">
-                  <Globe size={16} /> mag.runflare.run
+                  <Globe size={16} /> 
                 </a>
                 <a href="" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-blue-600 dark:text-blue-400 hover:underline font-medium">
-                  <Globe size={16} /> mag2.runflare.run
+                  <Globe size={16} /> 
                 </a>
               </div>
               <p>
-                همچنین برای کمک به بقا و توسعه وب‌سایت، در صورت تمایل می‌توانید از ما حمایت مالی کنید. اگر کانال خاصی مد نظرتان است که در لیست نیست، در صفحه حمایت برای ما بنویسید تا اضافه شود.
+
               </p>
               <div className="pt-2">
                 <a href="" target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-2 w-full py-2.5 bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-500/20 rounded-xl font-medium transition-colors border border-red-200 dark:border-red-500/20">
                   <Heart size={18} className="fill-current" />
-                  حمایت مالی و ثبت درخواست
+
                 </a>
               </div>
             </div>
