@@ -2,11 +2,15 @@ name: Scrape and Deploy
 
 on:
   schedule:
-    - cron: '*/10 * * * *' # Run every hour
+    - cron: '*/15 * * * *' # Run every hour
   workflow_dispatch: # Allow manual trigger
 
 permissions:
   contents: write
+
+concurrency:
+  group: scrape-and-deploy
+  cancel-in-progress: false
 
 jobs:
   scrape-and-build:
