@@ -5,12 +5,104 @@
 
 import React, { useEffect, useState } from 'react';
 import { MessageCard } from './components/MessageCard';
-import { Search, Filter, RefreshCw, Copy, Check, Bell, X, Heart, Globe } from 'lucide-react';
+import { Search, Filter, RefreshCw, Copy, Check } from 'lucide-react';
 import { Message } from './types';
 import { copyToClipboard } from './utils';
 
 const STANDARD_CONFIG_REGEX = /(vless|vmess|trojan|ss|ssr|tuic|hy2|wireguard):\/\/[^\s]+/gi;
 const SLIPNET_CONFIG_REGEX = /(slipnet-enc|slipnet):\/\/[^\s]+/gi;
+
+const TEHRAN_TIME_ZONE = 'Asia/Tehran';
+const lastUpdateTimeFormatter = new Intl.DateTimeFormat('fa-IR', {
+  timeZone: TEHRAN_TIME_ZONE,
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false,
+});
+const lastUpdateShortDateFormatter = new Intl.DateTimeFormat('fa-IR', {
+  timeZone: TEHRAN_TIME_ZONE,
+  day: 'numeric',
+  month: 'short',
+});
+const lastUpdateFullFormatter = new Intl.DateTimeFormat('fa-IR', {
+  timeZone: TEHRAN_TIME_ZONE,
+  dateStyle: 'full',
+  timeStyle: 'short',
+});
+const tehranDayFormatter = new Intl.DateTimeFormat('en-CA', {
+  timeZone: TEHRAN_TIME_ZONE,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+const relativeTimeFormatter = new Intl.RelativeTimeFormat('fa-IR', { numeric: 'auto' });
+
+const formatRelativeTime = (diffMs: number) => {
+  const seconds = Math.max(0, Math.round(diffMs / 1000));
+  if (seconds < 60) return 'هم‌اکنون';
+  const minutes = Math.round(seconds / 60);
+  if (minutes < 60) return relativeTimeFormatter.format(-minutes, 'minute');
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return relativeTimeFormatter.format(-hours, 'hour');
+  return relativeTimeFormatter.format(-Math.round(hours / 24), 'day');
+};
+
+function LastUpdateBadge({ lastTimestamp }: { lastTimestamp: number | null }) {
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const hasUpdate = lastTimestamp !== null && lastTimestamp > 0;
+  const lastDate = hasUpdate ? new Date(lastTimestamp) : null;
+  const ageMs = hasUpdate ? Math.max(0, now - lastTimestamp) : 0;
+  const isFresh = hasUpdate && ageMs <= 2 * 60 * 60 * 1000;
+  const isStale = hasUpdate && !isFresh;
+  const isDifferentDay = hasUpdate && lastDate !== null &&
+    tehranDayFormatter.format(lastDate) !== tehranDayFormatter.format(new Date(now));
+  const showDate = hasUpdate && lastDate !== null && (isDifferentDay || ageMs > 24 * 60 * 60 * 1000);
+
+  const timeLabel = hasUpdate && lastDate !== null
+    ? `${showDate ? `${lastUpdateShortDateFormatter.format(lastDate)}، ` : ''}${lastUpdateTimeFormatter.format(lastDate)}`
+    : '—';
+
+  const title = hasUpdate && lastDate !== null
+    ? `آخرین آپدیت: ${lastUpdateFullFormatter.format(lastDate)} (${formatRelativeTime(ageMs)})`
+    : 'در حال دریافت زمان آخرین آپدیت…';
+
+  const dotColor = isFresh
+    ? 'bg-emerald-500'
+    : isStale
+      ? 'bg-amber-400'
+      : 'bg-zinc-300 dark:bg-zinc-600';
+
+  return (
+    <div
+      className="flex items-center gap-1.5 px-2 py-1.5 sm:px-2.5 sm:py-2 bg-zinc-100/80 dark:bg-zinc-800/60 border border-zinc-200/80 dark:border-zinc-700/60 rounded-xl whitespace-nowrap select-none flex-shrink-0"
+      title={title}
+      aria-label={title}
+    >
+      <span className="relative flex h-2 w-2 flex-shrink-0">
+        {isFresh && (
+          <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-60 animate-ping" />
+        )}
+        <span className={`relative inline-flex h-2 w-2 rounded-full ${dotColor}`} />
+      </span>
+      <span className="hidden 2xl:inline text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+        آخرین آپدیت
+      </span>
+      <span
+        className={`text-xs sm:text-sm font-semibold tabular-nums ${
+          hasUpdate ? 'text-zinc-700 dark:text-zinc-100' : 'text-zinc-400 dark:text-zinc-500'
+        }`}
+      >
+        {timeLabel}
+      </span>
+    </div>
+  );
+}
 
 export default function App() {
   const [messages, setMessages] = useState<Message[]>([]);
@@ -21,22 +113,16 @@ export default function App() {
   const [channels, setChannels] = useState<string[]>([]);
   const [copiedAllStandard, setCopiedAllStandard] = useState(false);
   const [copiedAllSlipnet, setCopiedAllSlipnet] = useState(false);
-  const [showNotification, setShowNotification] = useState(false);
-  const [hasUnreadNotification, setHasUnreadNotification] = useState(true);
 
   useEffect(() => {
     fetchData();
-    const isRead = localStorage.getItem('notification_v1_read');
-    if (isRead) {
-      setHasUnreadNotification(false);
-    }
   }, []);
 
-  const handleOpenNotification = () => {
-    setShowNotification(true);
-    setHasUnreadNotification(false);
-    localStorage.setItem('notification_v1_read', 'true');
-  };
+  const lastUpdateTimestamp = messages.reduce<number | null>((latest, msg) => {
+    const ts = Number(msg.timestamp);
+    if (!Number.isFinite(ts)) return latest;
+    return latest === null || ts > latest ? ts : latest;
+  }, null);
 
   useEffect(() => {
     let result = messages;
@@ -141,17 +227,8 @@ export default function App() {
               <div className="p-2 bg-blue-600 rounded-xl text-white shadow-sm">
                 <Filter size={20} />
               </div>
-              <h1 className="text-xl font-bold tracking-tight" dir="ltr">Telegram Magazine</h1>
-              <button
-                onClick={handleOpenNotification}
-                className="relative p-2 text-zinc-500 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-xl transition-colors"
-                title="اطلاعیه‌ها"
-              >
-                <Bell size={22} />
-                {hasUnreadNotification && (
-                  <span className="absolute top-1.5 right-1.5 w-2.5 h-2.5 bg-red-500 border-2 border-white dark:border-zinc-900 rounded-full"></span>
-                )}
-              </button>
+              <h1 className="text-xl font-bold tracking-tight xl:whitespace-nowrap" dir="ltr">Telegram Magazine</h1>
+              <LastUpdateBadge lastTimestamp={lastUpdateTimestamp} />
             </div>
             
             <div className="flex flex-col sm:flex-row gap-3 w-full md:w-auto items-center">
@@ -238,47 +315,6 @@ export default function App() {
           </>
         )}
       </main>
-
-      {showNotification && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm" onClick={() => setShowNotification(false)}>
-          <div className="bg-white dark:bg-zinc-900 rounded-2xl shadow-xl w-full max-w-md overflow-hidden border border-zinc-200 dark:border-zinc-800" onClick={e => e.stopPropagation()}>
-            <div className="flex items-center justify-between p-4 border-b border-zinc-100 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-800/50">
-              <h3 className="font-bold text-lg flex items-center gap-2 text-zinc-900 dark:text-zinc-100">
-                <Bell className="text-blue-500" size={20} />
-                اطلاعیه مهم
-              </h3>
-              <button onClick={() => setShowNotification(false)} className="p-1 text-zinc-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-lg transition-colors">
-                <X size={20} />
-              </button>
-            </div>
-            <div className="p-5 space-y-4 text-sm leading-relaxed text-zinc-700 dark:text-zinc-300">
-              <p>
-                <strong>سلام و درود همراهان عزیز 🌸</strong>
-              </p>
-              <p>
-                برای دسترسی پایدارتر، وب‌سایت هم‌اکنون روی دو دامنه مجزا (با دیتاسنترهای متفاوت) در دسترس است. پیشنهاد می‌کنیم از این صفحه <strong>اسکرین‌شات بگیرید</strong> تا در صورت بروز مشکل یا آپدیت نشدن یکی از لینک‌ها، از لینک جایگزین استفاده کنید:
-              </p>
-              <div className="bg-blue-50 dark:bg-blue-900/20 p-3 rounded-xl space-y-2 border border-blue-100 dark:border-blue-800/30" dir="ltr">
-                <a href="" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-blue-600 dark:text-blue-400 hover:underline font-medium">
-                  <Globe size={16} /> 
-                </a>
-                <a href="" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-blue-600 dark:text-blue-400 hover:underline font-medium">
-                  <Globe size={16} /> 
-                </a>
-              </div>
-              <p>
-
-              </p>
-              <div className="pt-2">
-                <a href="" target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-2 w-full py-2.5 bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-500/20 rounded-xl font-medium transition-colors border border-red-200 dark:border-red-500/20">
-                  <Heart size={18} className="fill-current" />
-
-                </a>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
