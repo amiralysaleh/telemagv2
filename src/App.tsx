@@ -59,8 +59,14 @@ export default function App() {
   const fetchData = async () => {
     setLoading(true);
     try {
-      // Add a timestamp query parameter to bypass browser caching
-      const response = await fetch(`${import.meta.env.BASE_URL}data.json?t=${new Date().getTime()}`);
+      // Add a timestamp query parameter and no-store headers to bypass browser/WebView caching
+      const response = await fetch(`${import.meta.env.BASE_URL}data.json?t=${Date.now()}`, {
+        cache: 'no-store',
+        headers: {
+          'Cache-Control': 'no-cache, no-store, must-revalidate',
+          'Pragma': 'no-cache',
+        },
+      });
       if (!response.ok) throw new Error('Failed to fetch data');
       const data: Message[] = await response.json();
       
